@@ -572,6 +572,38 @@
   }
 }
 
+/* The hand overhangs its layout box. Reserve the rendered cards plus a
+   small gutter so the Power counters above them remain readable. */
+@media (pointer: fine) and (min-width: 60rem) and (height > 500px) {
+  .board { min-height: 0; }
+  .hand-area { height: calc(var(--hand-card-width) * var(--card-ratio) + .5rem); }
+}
+
+/* Short desktop windows still have room for the normal two bottom corners.
+   Keep the scrolling hand between them, even when it grows beyond one row. */
+@media (pointer: fine) and (min-width: 60rem) and (500px < height <= 700px) {
+  .app-shell--combat > .app-shell__header {
+    min-height: 3rem;
+    padding: .25rem 2vw;
+  }
+
+  .combat__bar { padding-inline: 2vw; }
+  .start-turn-order > ol { max-height: calc(100dvh - 19rem); }
+  .board { --stage-span: 58%; }
+  .hand-scroll { inset-inline: 10rem; padding-inline: 0; scroll-padding-inline: 1rem; }
+  .hand { justify-content: safe center; padding-inline: 1rem; }
+  .hand-area[data-has-chamber='true'] .hand { padding-left: 3rem; }
+
+  .combat__end-turn,
+  .combat:has(.slime-party) .combat__end-turn {
+    top: auto;
+    right: 2vw;
+    bottom: 4.5rem;
+    width: 6.5rem;
+    font-size: .9rem;
+  }
+}
+
 /* The list can sit over the right-hand enemy on short screens. Once a
    start-of-turn source is picked up or an Evoke needs a target, fold it to
    its heading so every target is visible and reachable. */

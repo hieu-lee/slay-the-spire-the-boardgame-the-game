@@ -14,7 +14,7 @@
   --stage-scale: inherit;
   --enemy-name-height: 1.75rem;
   /* Sparse parties keep breathing room without stretching across wide phones. */
-  --stage-field-width: max(var(--stage-width), min(70%, calc(var(--stage-width) + var(--stage-actor-width))));
+  --stage-field-width: max(var(--stage-width), min(var(--stage-span, 70%), calc(var(--stage-width) + var(--stage-actor-width))));
 
   display: block;
   overflow: auto hidden;

@@ -37,6 +37,9 @@ html[data-mobile-performance='true'] .welcome[data-editing='true'] .reward-scree
   .sts-scope .welcome__panel { max-width: 29rem; }
   .sts-scope .welcome__panel .reward-screen__title { font-size: 1.5rem; }
   .sts-scope .welcome__panel .reward-screen__players { width: 94%; min-height: 0; max-height: none; }
+}
+
+@media (orientation: landscape) and (max-height: 600px) and ((pointer: coarse) or (width < 60rem) or (height <= 500px)) {
   .app-shell > .app-shell__header > h1.player-title { flex-direction: column; justify-content: center; align-items: flex-start; gap: 0; max-width: 8rem; flex-shrink: 1; font-size: .9rem; }
 }
 

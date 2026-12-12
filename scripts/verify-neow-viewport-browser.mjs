@@ -119,6 +119,20 @@ try {
     await page.getByRole('button', { name: 'Skip', exact: true }).click()
     await page.locator('.neow-options').waitFor()
     await capture('choices')
+    if (!phone) await page.setViewportSize({ width: 1280, height: 585 })
+    const art = await page.locator('.neow-screen').evaluate(scene => {
+      const rect = selector => scene.querySelector(selector).getBoundingClientRect()
+      const whale = rect('.neow-screen__neow')
+      const bounds = scene.getBoundingClientRect()
+      const choices = rect('.neow-action')
+      return { top: whale.top - bounds.top, right: bounds.right - whale.right,
+        gap: whale.left - choices.right, hero: choices.top - rect('.neow-screen__hero').bottom }
+    })
+    assert(Object.values(art).every(gap => gap >= 0), `solo art clipped or covered: ${JSON.stringify(art)}`)
+    if (!phone) {
+      await page.screenshot({ path: join(out, 'desktop-short-choices.png') })
+      await page.setViewportSize(viewport)
+    }
 
     // Use the real online wrapper and server-owned mixed-party Heart's Boon state.
     const room = createRoom(rooms.store)

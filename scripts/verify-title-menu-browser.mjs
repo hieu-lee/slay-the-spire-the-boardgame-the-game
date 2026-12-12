@@ -175,7 +175,23 @@ try {
     await page.locator('.start-menu__character-wallpaper[data-decoded]').waitFor()
     await page.waitForFunction(() => document.querySelector('.start-menu__character-wallpaper').getAnimations().every(animation => animation.playState === 'finished'))
     await assertTypeface()
-    await page.screenshot({ path: join(output, `${screen}-character.png`) })
+    // Exercise the same desktop with and without browser chrome at Windows 150% scaling.
+    for (const size of phone ? [viewport] : [viewport, { width: 1280, height: 720 }, { width: 1280, height: 585 }]) {
+      if (size !== viewport) await page.setViewportSize(size)
+      const layout = await page.locator('.start-menu__character-select').evaluate(element => {
+        const box = selector => element.querySelector(selector).getBoundingClientRect()
+        const copy = box('.start-menu__character-copy')
+        const ascension = box('.start-menu__ascension')
+        const selected = box('.start-menu__character-roster [aria-pressed="true"]')
+        return { above: ascension.top - copy.bottom, below: selected.top - ascension.bottom,
+          bottom: element.getBoundingClientRect().bottom - box('.start-menu__character-roster').bottom }
+      })
+      assert(layout.above >= 4 && layout.below >= 6 && layout.bottom >= 0,
+        `${screen} ${size.height}: character controls overlap or clip ${JSON.stringify(layout)}`)
+      const label = size === viewport ? screen : `desktop-${size.height}`
+      await page.screenshot({ path: join(output, `${label}-character.png`) })
+    }
+    if (!phone) await page.setViewportSize(viewport)
     await page.getByRole('button', { name: 'Back', exact: true }).click()
     const backdrop = async selector => page.locator(selector).evaluate(element => {
       const style = getComputedStyle(element)

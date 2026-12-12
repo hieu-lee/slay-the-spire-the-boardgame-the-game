@@ -66,6 +66,7 @@ try {
             const board = document.querySelector('.board')
             return { shell: rect(shell), hand: rect(hand), handArea: rect(handArea), board: rect(board), endTurn: rect(document.querySelector('.combat__end-turn')), scrollTop: hand.scrollTop,
               orbs: [...board.querySelectorAll('.orbs')].map(rect),
+              counters: [...board.querySelectorAll('.seat__status-strip .power__counter')].map(rect),
               statuses: [...board.querySelectorAll('.seat__status-strip .token, .seat__status-strip .power, .seat__status-strip .power__counter, .enemy .tokens .token')].map(rect),
               cards: [...document.querySelectorAll('.hand .card')].map(e => ({...rect(e), revealed: e.matches(':hover, :focus, .card--selected')})),
               heroes: [...document.querySelectorAll('.row__seat .bar')].map(rect).sort((a, b) => a.left - b.left),
@@ -91,6 +92,12 @@ try {
             portrait.bottom <= name.top + 1 && name.bottom <= health.top - 1), `${label}: enemy name overlaps art or HP ${JSON.stringify(geometry)}`)
           assert(geometry.heroes.every(hero => Math.abs(hero.top - geometry.enemies[0].top) < 1), `${label}: HP baselines differ ${JSON.stringify(geometry)}`)
           assert(geometry.statuses.length > 0 && geometry.statuses.every(r => r.top >= geometry.board.top - 1 && r.bottom <= geometry.board.bottom + 1), `${label}: status controls clipped ${JSON.stringify(geometry)}`)
+          if (!phone && label.startsWith('party-')) {
+            assert(geometry.counters.length === geometry.heroes.length && geometry.counters.every(counter =>
+              geometry.cards.every(card => card.revealed || counter.bottom <= card.top ||
+                counter.right <= card.left || card.right <= counter.left)),
+            `${label}: resting hand obscures a Power counter ${JSON.stringify(geometry)}`)
+          }
           if (geometry.heroes.length === 2) {
             const gap = bars => bars[1].left - bars[0].right
             assert(Math.abs(gap(geometry.heroes) - gap(geometry.enemies)) < 1,
@@ -121,6 +128,24 @@ try {
           }))
           await page.evaluate(run => window.__STS_DEBUG__.setRun(run), combat)
           await check(`party-${partySize}-initial`)
+          if (!phone) {
+            // Browser chrome on a scaled desktop changes the layout viewport itself.
+            await page.setViewportSize({ width: 1280, height: 585 })
+            await check(`party-${partySize}-short-desktop`)
+            const hud = await page.evaluate(() => {
+              const cards = [...document.querySelectorAll('.hand .card')].map(card => card.getBoundingClientRect())
+              const end = document.querySelector('.combat__end-turn').getBoundingClientRect()
+              const title = getComputedStyle(document.querySelector('.player-title'))
+              return { center: (cards[0].left + cards.at(-1).right) / 2 - innerWidth / 2,
+                besideHand: end.left > cards.at(-1).right && end.top >= cards[0].top &&
+                  end.bottom < document.querySelector('.pile-group').getBoundingClientRect().top,
+                title: title.flexDirection,
+                hero: document.querySelector('.row__seat .bar').getBoundingClientRect().left / innerWidth }
+            })
+            assert(Math.abs(hud.center) < 2 && hud.besideHand && hud.title === 'row' && (partySize > 1 || hud.hero > .2),
+              `short desktop HUD is displaced: ${JSON.stringify(hud)}`)
+            await page.setViewportSize(viewport)
+          }
           // Mobile Safari keeps vh/layout media queries at their large size
           // while browser chrome reduces the dynamic viewport. Model that
           // independently: setViewportSize alone changes both and misses it.

@@ -151,7 +151,10 @@ export function useStageLayout({
       // Landscape raises portraits above the hand by 4.75rem in stage-scale.css.
       const enemyFit = stageHasTallEnemy
         ? (heightRem - 6.6 - (compact ? 4.75 : 0)) / ((STAGE_GAP_REM - 1) * 1.6 + 5.3) : 1
-      const scale = Math.min(widthScale, Math.max(compact ? .25 : .3, Math.min(heroFit, enemyFit)))
+      // Keep some scenery above sparse desktop encounters. Below 75%, only
+      // actual space constraints should shrink actors and their labels further.
+      const framingFit = matchMedia('(pointer: fine)').matches ? Math.max(.75, heightRem / 29) : 1
+      const scale = Math.min(widthScale, framingFit, Math.max(compact ? .25 : .3, Math.min(heroFit, enemyFit)))
       fittedStage.current = { combatId: state.combatId, restoration: authoritativeRestoration }
       setStageLayout(previous => previous.scale === scale && previous.enemySlots === stageEnemyCount
         ? previous : { scale, enemySlots: stageEnemyCount })

@@ -24,18 +24,26 @@
   overflow-y: auto;
 }
 
-.sts-scope .neow-screen__neow {
-  max-height: calc(100% - 8rem);
+/* Leave the left half free for choices and fit the entire whale above the floor. */
+.sts-scope .neow-screen__neow:not(.neow-screen__neow--heart) {
+  right: 2vw;
+  bottom: min(10rem, 24%);
+  max-width: 46vw;
+  max-height: 69%;
   object-fit: contain;
   object-position: right bottom;
-  bottom: min(10rem, 30%);
 }
 
-.sts-scope .neow-screen__neow--heart { bottom: min(6rem, 30%); }
+.sts-scope .neow-screen__neow--heart {
+  bottom: min(6rem, 30%);
+  max-height: calc(100% - 8rem);
+  object-position: right bottom;
+}
 
 .sts-scope .neow-screen__hero {
-  max-height: 45%;
-  bottom: min(12rem, 35%);
+  --hero-floor: min(14rem, 48%);
+  bottom: var(--hero-floor);
+  max-height: min(45%, 100% - var(--hero-floor) - 5rem);
 }
 
 .sts-scope .neow-face--solo { top: clamp(3.5rem, 15vh, 9rem); }
@@ -45,8 +53,8 @@
 .sts-scope .neow-screen:has(.neow-face--solo) .neow-action:not(.neow-action--offer) {
   right: auto;
   bottom: 1.25rem;
-  left: max(34%, 17.75rem);
-  width: min(34rem, calc(100% - 2rem));
+  left: clamp(26%, 50% - 17rem, 34%);
+  width: min(34rem, 48%);
   padding: 0.5rem 0;
   background: transparent;
   transform: translateX(-50%);
@@ -129,5 +137,6 @@
 @media (max-width: 36rem) {
   .sts-scope .neow-screen:has(.neow-face--solo) .neow-action:not(.neow-action--offer) {
     left: 50%;
+    width: calc(100% - 2rem);
   }
 }
