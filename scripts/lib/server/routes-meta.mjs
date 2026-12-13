@@ -22,6 +22,7 @@ import { creditRecordedDailyCoins } from '../daily-coins.mjs'
 import { randomDeck, statsSnapshot } from '../stats.mjs'
 import {
   MAX_RATE_KEYS,
+  JSON_HEADERS,
   consume,
   createMailAdminAuth,
   pruneRateMap,
@@ -513,10 +514,11 @@ export function createMetaRoutes({
 
     if (request.method === 'GET' && url.pathname === '/api/leaderboard') {
       if (leaderboardSummaryRevision !== store.leaderboardRevision) {
-        leaderboardSummary = leaderboardSnapshot(store.leaderboardRuns)
+        leaderboardSummary = Buffer.from(JSON.stringify(leaderboardSnapshot(store.leaderboardRuns)))
         leaderboardSummaryRevision = store.leaderboardRevision
       }
-      send(response, 200, leaderboardSummary)
+      response.writeHead(200, JSON_HEADERS)
+      response.end(leaderboardSummary)
       return true
     }
 

@@ -45,9 +45,15 @@ fi
 test -f "$release/scripts/room-server.mjs"
 test -d "$release/node_modules/ws"
 test -f "$release/node_modules/@openai/codex-sdk/dist/index.js"
-if [ -f "$store" ]; then
-  node "$release/infra/validate-room-store.mjs" "$store" "$release/scripts/lib/rooms.mjs"
-fi
+# Warm the exact server graph during validation so the long-lived process skips TypeScript stripping.
+(
+  export NODE_COMPILE_CACHE="$release/.node-cache"
+  if [ -f "$store" ]; then
+    node --import "$release/scripts/room-server.mjs" "$release/infra/validate-room-store.mjs" "$store" "$release/scripts/lib/rooms.mjs"
+  else
+    node --import "$release/scripts/room-server.mjs" -e ''
+  fi
+)
 
 check_health() {
   expected_sha=$1

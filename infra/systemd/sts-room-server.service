@@ -8,6 +8,7 @@ Type=simple
 CPUWeight=1000
 WorkingDirectory=%h/.local/share/slay-the-spire-server/current
 Environment=NODE_ENV=production
+Environment=NODE_COMPILE_CACHE=%h/.local/share/slay-the-spire-server/current/.node-cache
 EnvironmentFile=-%h/.config/slay-the-spire-server/codex.env
 EnvironmentFile=-%h/.config/slay-the-spire-server/mail.env
 EnvironmentFile=-%h/.config/slay-the-spire-server/restricted.env
