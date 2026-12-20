@@ -172,7 +172,7 @@ assert.match(windowsInstall, /RepetitionInterval \(New-TimeSpan -Minutes 1\)/)
 assert.match(windowsInstall, /MultipleInstances IgnoreNew/)
 assert.match(
   windowsInstall,
-  /\$wslArguments = [\s\S]{0,200}sts-actions-runner\.service sts-room-server\.service && exec sleep infinity/,
+  /\$wslArguments = [\s\S]{0,100}while true; do\s*['+`\s]*systemctl --user start sts-room-server\.service sts-actions-runner\.service \|\| true; sleep 60; done/,
 )
 assert.match(
   windowsInstall,
@@ -194,7 +194,9 @@ assert.match(routerMapping, /deploy_sha=\{0\}.*health\.releaseSha/)
 assert.match(routerMapping, /session\.sha -eq \[string\]\$health\.releaseSha/)
 assert.doesNotMatch(routerMapping, /multiplayer-session\.yml|manualHandoff|source_run_id/i)
 assert.doesNotMatch(routerMapping, /roomReady|migration hold|watchdogState -eq 'held'/i)
-assert.match(routerMapping, /Start-Sleep -Seconds 60/)
+assert.match(windowsInstall, /\$mappingArguments = [^\n]*-Watch/)
+assert.doesNotMatch(routerMapping, /Start-WslServices|watchdog-wsl-host/)
+assert.match(routerMapping, /Start-Sleep -Seconds \$state\.renewAfterSeconds/)
 assert.match(caddy, /reverse_proxy 127\.0\.0\.1:8787/)
 assert.match(caddy, /header_up Cf-Connecting-Ip \{remote_host\}/)
 

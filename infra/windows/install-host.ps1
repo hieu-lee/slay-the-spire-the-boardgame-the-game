@@ -115,8 +115,9 @@ try {
   Register-ScheduledTask -TaskName 'Slay the Spire router mapping' -Action $mappingAction -Trigger $hostTriggers `
     -Principal $taskPrincipal -Settings $settings `
     -Description 'Renews IPv4 and IPv6 multiplayer port mappings' -Force | Out-Null
-  $wslArguments = '-d Ubuntu-26.04 -u hieul -- bash -lc "systemctl --user start ' + `
-    'sts-actions-runner.service sts-room-server.service && exec sleep infinity"'
+  # Keep service supervision in WSL. A stalled wsl.exe must not block router lease renewal.
+  $wslArguments = '-d Ubuntu-26.04 -u hieul -- bash -lc "while true; do ' + `
+    'systemctl --user start sts-room-server.service sts-actions-runner.service || true; sleep 60; done"'
   $wslAction = New-ScheduledTaskAction -Execute "$env:WINDIR\System32\wsl.exe" `
     -Argument $wslArguments
   Stop-ScheduledTask -TaskName 'Slay the Spire WSL services' -ErrorAction SilentlyContinue
@@ -184,4 +185,4 @@ Remove-Item -LiteralPath $caddyBackup,$mappingBackup,$templateBackup,$mappingCan
   -Force -ErrorAction SilentlyContinue
 
 Write-Output "MULTIPLAYER_SERVER_ORIGIN=$origin"
-Write-Output 'Bbox IPv4 and IPv6 mappings are active and will renew every hour.'
+Write-Output 'Bbox IPv4 and IPv6 mappings are active and will renew at least every 30 minutes.'

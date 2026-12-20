@@ -194,7 +194,7 @@ function Update-RouterMappings {
   if ($minimumLease -lt 300) {
     throw "The router granted an unsafe mapping lifetime of $minimumLease seconds."
   }
-  $renewAfterSeconds = [Math]::Min(3600, [Math]::Max(60, [Math]::Floor($minimumLease / 2)))
+  $renewAfterSeconds = [Math]::Min(1800, [Math]::Max(60, [Math]::Floor($minimumLease / 2)))
 
   $ipv6Label = ConvertTo-DnsIpv6Label $sourceIpv6
   $hostName = 'sts-' + $publicIpv4.Replace('.', '-') + '.' + $ipv6Label + '.sslip.io'
@@ -230,9 +230,14 @@ function Publish-OriginChange($State) {
   }
 
   $template = Get-Content -LiteralPath $caddyTemplate -Raw
+  $desiredCaddyfile = $template.Replace('__SERVER_HOSTS__', $siteAddresses)
+  if ($Watch -and $published -eq $State.origin -and (Test-Path $caddyFile) -and
+      [System.IO.File]::ReadAllText($caddyFile) -ceq $desiredCaddyfile) {
+    return
+  }
   [System.IO.File]::WriteAllText(
     $caddyCandidate,
-    $template.Replace('__SERVER_HOSTS__', $siteAddresses),
+    $desiredCaddyfile,
     (New-Object System.Text.UTF8Encoding $false)
   )
   & $caddy validate --config $caddyCandidate --adapter caddyfile
@@ -298,50 +303,34 @@ function Publish-OriginChange($State) {
   )
 }
 
-function Start-WslServices {
-  $watchdogState = (& wsl.exe -d Ubuntu-26.04 -u hieul -- bash `
-    /home/hieul/slay-the-spire-the-boardgame-the-game/infra/watchdog-wsl-host.sh | Out-String).Trim()
-  if ($LASTEXITCODE -ne 0) { throw 'Could not start the persistent WSL services.' }
-  if ($watchdogState -ne 'ready') { throw 'The WSL watchdog returned an invalid state.' }
-  $health = Invoke-RestMethod -Uri 'http://127.0.0.1:8787/api/health' -TimeoutSec 20
-  if ($health.protocolVersion -ne 1 -or $health.profiles -ne $true) {
-    throw 'The local WSL room service returned an incompatible health response.'
-  }
-}
-
 if (-not $Watch) {
   $state = Update-RouterMappings
   if ($Publish) { Publish-OriginChange $state }
   exit 0
 }
 
+# A signed-in watcher and the boot task can start together.
+$lockPath = Join-Path $PSScriptRoot 'router-watch.lock'
+try {
+  $watchLock = [System.IO.File]::Open($lockPath, 'OpenOrCreate', 'ReadWrite', 'None')
+} catch [System.IO.IOException] {
+  if (($_.Exception.HResult -band 0xffff) -eq 32) { exit 0 }
+  throw
+}
+[System.IO.File]::WriteAllText((Join-Path $PSScriptRoot 'router-watch.pid'), [string]$PID)
+
 $retrySeconds = 60
 while ($true) {
-  $succeeded = $false
   try {
-    Start-WslServices
     $state = Update-RouterMappings
     Publish-OriginChange $state
     $line = '{0} renewed {1}' -f [DateTimeOffset]::Now.ToString('o'), $state.origin
-    $succeeded = $true
+    [System.IO.File]::AppendAllText($logPath, $line + [Environment]::NewLine)
+    $retrySeconds = 60
+    Start-Sleep -Seconds $state.renewAfterSeconds
   } catch {
     $line = '{0} ERROR {1}' -f [DateTimeOffset]::Now.ToString('o'), $_.Exception.Message
-  }
-  [System.IO.File]::AppendAllText($logPath, $line + [Environment]::NewLine)
-  if ($succeeded) {
-    $retrySeconds = 60
-    $watchdogIterations = [Math]::Max(1, [Math]::Floor($state.renewAfterSeconds / 60))
-    for ($watchdogMinute = 0; $watchdogMinute -lt $watchdogIterations; $watchdogMinute += 1) {
-      Start-Sleep -Seconds 60
-      try {
-        [void](Start-WslServices)
-      } catch {
-        $watchdogLine = '{0} ERROR {1}' -f [DateTimeOffset]::Now.ToString('o'), $_.Exception.Message
-        [System.IO.File]::AppendAllText($logPath, $watchdogLine + [Environment]::NewLine)
-        break
-      }
-    }
-  } else {
+    [System.IO.File]::AppendAllText($logPath, $line + [Environment]::NewLine)
     Start-Sleep -Seconds $retrySeconds
     $retrySeconds = [Math]::Min($retrySeconds * 2, 300)
   }

@@ -20,7 +20,7 @@ runner or a third-party tunnel:
   so WSL termination cannot leave the room server or Actions runner offline indefinitely.
 - Caddy runs on Windows, terminates public HTTPS and WebSocket traffic, and proxies it to
   WSL on `127.0.0.1:8787`.
-- A small Windows task renews native Bbox IPv4 and IPv6 mappings every hour. IPv4
+- A small Windows task renews native Bbox IPv4 and IPv6 mappings every 30 minutes. IPv4
   clients enter on TCP 18443 while IPv6 clients use a PCP firewall pinhole; both reach
   Caddy on TCP 443.
 - `session.json` advertises the HTTPS origin stored in the repository variable
@@ -74,7 +74,9 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File `
 
 The installer uses NAT-PMP and PCP exposed by the Bbox, so it does not require router
 administrator login or a manual port-forward. The mappings have a 24-hour lease and the
-`Slay the Spire router mapping` task renews them every hour.
+`Slay the Spire router mapping` task renews them every 30 minutes or sooner for
+short leases. The separate WSL task checks the room server and Actions runner every
+minute so a stalled service check cannot delay routine lease renewal.
 
 ## Verification and recovery
 
@@ -116,7 +118,7 @@ never replace the entire store to clean up stale rooms.
 If the Bbox public IPv4 or delegated IPv6 prefix changes, the mapping task regenerates and
 reloads Caddy, verifies the replacement HTTPS origin, updates
 `MULTIPLAYER_SERVER_ORIGIN`, and dispatches a client-only Pages refresh. Failures stay in
-`router-pinhole.log` and retry on the next hourly renewal.
+`router-pinhole.log` with retries after one to five minutes.
 
 ## Shop packs and coins at the table
 
