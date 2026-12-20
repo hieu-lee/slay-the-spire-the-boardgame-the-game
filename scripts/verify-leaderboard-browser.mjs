@@ -52,6 +52,7 @@ try {
     if (route.request().method() !== 'GET' || !legacySnapshot) return route.continue()
     const response = await route.fetch()
     const snapshot = await response.json()
+    snapshot.totalRuns = 3214
     for (const row of snapshot.rows) delete row.averageFloorsCleared
     return route.fulfill({ response, body: JSON.stringify(snapshot), contentType: 'application/json' })
   })
@@ -104,6 +105,24 @@ try {
   check('the new client renders an old-server snapshot throughout a rolling restart', () => {
     assert(legacyRow.includes('—'), legacyRow)
   })
+  for (const viewport of [{ width: 1280, height: 540 }, { width: 844, height: 390 }]) {
+    await page.setViewportSize(viewport)
+    const fit = await page.locator('.leaderboard__rail').evaluate((rail) => {
+      const count = rail.querySelector('.leaderboard__count')
+      return {
+        runs: count.querySelector('strong').textContent,
+        fits: rail.scrollHeight <= rail.clientHeight + 1 && rail.scrollWidth <= rail.clientWidth + 1 &&
+          count.getBoundingClientRect().bottom < rail.getBoundingClientRect().bottom &&
+          [...rail.querySelectorAll('.leaderboard__heroes button')].every((button) => button.clientHeight >= 24),
+      }
+    })
+    check(`the filters and run count fit without scrolling at ${viewport.width}×${viewport.height}`, () => {
+      assertEqual(fit.runs, '3214')
+      assert(fit.fits)
+    })
+    await page.screenshot({ path: join(output, `leaderboard-rail-${viewport.width}.png`) })
+  }
+  await page.setViewportSize({ width: 1440, height: 900 })
   legacySnapshot = false
   await page.getByRole('button', { name: 'Back to main menu' }).click()
   await page.getByRole('button', { name: 'Leaderboard', exact: true }).click()

@@ -486,7 +486,7 @@ html[data-mobile-performance='true'] :is(.shop-confirm, .shop-browse)::backdrop 
 .sts-scope .run-summary__coins .coin-icon { width: 1.15em; height: 1.15em; margin-right: 0.25em; vertical-align: -0.22em; }
 
 /* ---- Party lobby: the packs the next run will use ------------------------ */
-.online-lobby__packs { display: flex; flex-wrap: nowrap; align-items: center; justify-content: center; gap: 0.4rem; min-width: 0; max-width: 100%; margin-top: clamp(0.5rem, 1.4vh, 0.9rem); overflow: hidden; }
+.online-lobby__packs { display: flex; container-type: inline-size; align-items: center; justify-content: center; gap: 0.4rem; margin-top: clamp(0.25rem, 1.4vh, 0.9rem); }
 .sts-scope.online-lobby .online-lobby__packs h2 { flex: none; margin: 0 0.2rem 0 0; color: #ffdc60; font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; white-space: nowrap; }
 .online-lobby__packs ul { display: flex; flex-wrap: nowrap; gap: 0.3rem; min-width: 0; margin: 0; padding: 0; }
 .online-lobby__packs li {
@@ -507,8 +507,19 @@ html[data-mobile-performance='true'] :is(.shop-confirm, .shop-browse)::backdrop 
 .online-lobby__packs li[data-pack='slayer_silent'] { --pack-accent: #47a456; }
 .online-lobby__packs li[data-pack='slayer_defect'] { --pack-accent: #3a8bdc; }
 .online-lobby__packs li[data-pack='slayer_watcher'] { --pack-accent: #9a5ad8; }
-.online-lobby__packs strong { flex: none; color: #fff3d2; font-size: 0.82rem; }
-.online-lobby__packs small { flex: none; color: #d9caa7; font-size: 0.68rem; letter-spacing: 0.04em; }
+.online-lobby__packs strong { flex: none; color: #fff3d2; font-size: min(2.5cqw, 0.94rem); }
+.online-lobby__packs small { flex: none; color: #d9caa7; font-size: min(2.1cqw, 0.8rem); letter-spacing: 0.04em; }
+
+@container (max-width: 43rem) {
+  .sts-scope.online-lobby .online-lobby__packs:has(li:nth-child(4)) h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .online-lobby__packs li { gap: 0.2rem; padding-inline: 0.3rem; }
+}
 
 /* ---- Horizontal phones -------------------------------------------------
    A phone lays the page out on a 1280+ x 720 desktop viewport and scales it
@@ -556,10 +567,6 @@ html[data-mobile-performance='true'] .shop-browse__upgrade { min-height: 3rem; p
 html[data-mobile-performance='true'] .shop-browse__close { width: 3.2rem; height: 3.2rem; font-size: 2rem; }
 html[data-mobile-performance='true'] .shop-browse__grid { grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr)); }
 html[data-mobile-performance='true'] .shop-zoom__faces figcaption { font-size: 1.2rem; }
-html[data-mobile-performance='true'] .sts-scope.online-lobby .online-lobby__packs h2 { font-size: 0.78rem; letter-spacing: 0.1em; }
-html[data-mobile-performance='true'] .online-lobby__packs strong { font-size: 0.94rem; }
-html[data-mobile-performance='true'] .online-lobby__packs small { font-size: 0.8rem; }
-html[data-mobile-performance='true'] .online-lobby__packs li { padding-inline: 0.35rem 0.45rem; }
 
 /* Short desktop windows (a laptop with browser chrome): a flatter art block and a tighter rail
    keep the whole shelf, buttons included, on screen without scrolling. */

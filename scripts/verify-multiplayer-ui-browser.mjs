@@ -157,6 +157,8 @@ try {
       const roster = screen.querySelector('.online-character-roster')
       const ribbon = screen.querySelector('.ribbon-back')
       const panelBox = panel?.getBoundingClientRect()
+      const ascension = screen.querySelector('.online-lobby__ascension').getBoundingClientRect()
+      const portraits = [...roster.querySelectorAll('button')].map((button) => button.getBoundingClientRect())
       const ribbonBox = ribbon?.getBoundingClientRect()
       const clearOfPanel = (selector) => {
         const box = screen.querySelector(selector)?.getBoundingClientRect()
@@ -168,6 +170,8 @@ try {
         selected: roster?.querySelector('[aria-pressed="true"]')?.getAttribute('aria-label'),
         ribbonClip: ribbon ? getComputedStyle(ribbon).clipPath : 'none',
         ribbonVisible: Boolean(ribbonBox && ribbonBox.left >= 0 && ribbonBox.top >= 0 && ribbonBox.right <= innerWidth && ribbonBox.bottom <= innerHeight),
+        ascensionAboveRoster: panelBox.bottom <= ascension.top &&
+          portraits.every((portrait) => portrait.top >= ascension.bottom && portrait.bottom <= innerHeight),
         ribbonClear: clearOfPanel('.ribbon-back'),
         controlsClear: ['.online-lobby__ascension', '.online-character-roster', '.online-lobby__start', '.online-lobby__toolbar'].filter((selector) => !clearOfPanel(selector)),
         fits: screen.scrollHeight <= screen.clientHeight + 1,
@@ -195,6 +199,7 @@ try {
     assert.equal(lobbyChrome.selected, 'Ironclad', `${viewport.name}: lobby selection diverged from the room`)
     assert.notEqual(lobbyChrome.ribbonClip, 'none', `${viewport.name}: lobby leave ribbon lost its silhouette`)
     assert(lobbyChrome.ribbonVisible, `${viewport.name}: lobby leave ribbon leaves the viewport`)
+    assert(lobbyChrome.ascensionAboveRoster, `${viewport.name}: Ascension must sit between the party board and the portraits`)
     assert(lobbyChrome.ribbonClear, `${viewport.name}: lobby leave ribbon overlaps the party table`)
     assert(lobbyChrome.withinViewport && !lobbyChrome.overflow, `${viewport.name}: lobby does not fit its viewport`)
     assert.equal(lobbyChrome.scrollTop, 0, `${viewport.name}: lobby retained stale form scroll`)
