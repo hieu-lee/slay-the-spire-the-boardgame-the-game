@@ -42,3 +42,12 @@ Record every terminal run locally, finish the entire budget, produce the report,
 and update the requested character playbook. This headless workflow does not
 write to the human leaderboard. An explicit browser/WebMCP-only request takes
 precedence and uses the WebMCP campaign runbook above.
+
+## Worktree, temporary-file, and resource cleanup
+
+- Own every worktree, temporary directory, browser context, and background process you create. Keep a list of their exact paths or IDs. Use task-specific directories under `~/.cache/task-tmp` (for example, `mktemp -d "$TMPDIR/<task>.XXXXXX"` after verifying `TMPDIR` is set to that directory); never put worktrees or large build/browser/image artifacts in RAM-backed `/tmp`.
+- Before finishing, stopping, or abandoning a task, stop your own temporary servers and workers, close your own browser contexts, and remove your own temporary files, build output, and worktrees. Use `git worktree remove <exact-path>` and then `git worktree prune`; do not leave completed review or release worktrees behind.
+- Preserve unfinished changes, original generated assets, playtest results, and required evidence in a named durable location before cleanup. Verify the saved files. If a worktree must remain for unfinished work, report its path, owner, reason, and cleanup condition.
+- Check Git status and live process/service references before removal. Never force-remove unpreserved changes, follow cleanup symlinks into another task's files, remove another task's active worktree, delete persistent game/server data, or kill unrelated processes.
+- Keep persistent services in durable release directories, never in temporary worktrees. Never stop or restart T3, its launcher/relay, or WSL from a connected T3 task; any required host restart must be performed separately by the user.
+- Run only relevant checks and avoid overlapping heavy test/build/browser batches. Check available RAM, swap, and Windows host disk space before large jobs; reduce concurrency when other tasks are active. Free space inside the WSL filesystem does not guarantee free space on the Windows drive holding its VHD.
